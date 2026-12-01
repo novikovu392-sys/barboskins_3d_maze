@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Барбоскины — настоящая 3D-игра</title><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#100b08;color:#fff0d0;font-family:Trebuchet MS,Arial,sans-serif}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none;padding:12px}
+.top{display:flex;justify-content:flex-end;align-items:flex-start;gap:10px}
+.panel{background:linear-gradient(145deg,#3b2818ed,#170f0beF);border:2px solid #d5aa60;border-radius:12px;padding:8px 12px;box-shadow:0 4px 15px #0009}
+.stats{display:flex;gap:15px;text-align:center;font-weight:900}.stats span{display:block;font-size:10px;color:#e8c783}.stats b{font-size:19px}
+#lifeBox{min-width:145px}#lifeBars{display:flex;gap:4px;margin-top:5px}.lifeSeg{height:10px;flex:1;border-radius:5px;background:linear-gradient(#a9ed76,#389b38);border:1px solid #d7ed9c;box-shadow:0 0 5px #71db54}.lifeSeg.off{background:#33231b;border-color:#73513b;box-shadow:none}
+#portraitPanel{position:absolute;top:12px;left:12px;width:120px;text-align:center;background:#3b2013eF;border:3px solid #d7a65a;border-radius:13px;padding:6px;box-shadow:0 4px 12px #0009}
+#portrait{height:72px;border-radius:7px;background:radial-gradient(circle at 50% 35%,#b86e39,#572b18 70%);display:grid;place-items:center;font-size:51px;text-shadow:0 3px 4px #160a05}
+#enemyName{display:none}
+#scoreChest{position:absolute;left:16px;bottom:112px;width:118px;text-align:center;filter:drop-shadow(0 5px 5px #0009)}
+#scoreLabel{display:none}
+#score{font-size:34px;font-weight:1000;color:white;text-shadow:2px 3px 0 #5c3718}
+#coin{font-size:21px;margin-bottom:-10px}
+#chest{height:48px;margin:0 auto;width:92px;position:relative;background:linear-gradient(90deg,#603018,#a66b30 18%,#75401e 80%,#472411);border:4px solid #d5aa60;border-radius:5px 5px 10px 10px;box-shadow:inset 0 0 0 3px #422311}
+#chest:before{content:"";position:absolute;left:-4px;right:-4px;top:-15px;height:20px;border:4px solid #d5aa60;border-radius:13px 13px 2px 2px;background:linear-gradient(#a76b30,#633719)}
+#chest:after{content:"✦";position:absolute;left:40px;top:8px;color:#f8d66c;font-size:17px}
+#weaponDock{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);width:min(720px,calc(100vw - 22px));height:105px;pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:12px;padding:22px 24px 12px;background:linear-gradient(180deg,#f5e9c9 0%,#d1b98d 35%,#80623e 39%,#392719 100%);border:4px solid #f3e8cf;border-radius:50px 50px 30px 30px;box-shadow:0 5px 0 #20150e, inset 0 0 0 3px #69533a}
+#weaponDock:before,#weaponDock:after{content:"";position:absolute;top:16px;width:65px;height:65px;background:#f4ead1;border:5px solid #39291d;border-radius:50%;z-index:-1}
+#weaponDock:before{left:-20px}#weaponDock:after{right:-20px}
+#weaponTitle{display:none}
+.weapon{width:clamp(72px,18vw,112px);height:63px;border:4px solid #493522;border-radius:50%;background:radial-gradient(ellipse,#fff5c8 0%,#d8c28c 65%,#766044 68%);color:#392617;font-size:30px;font-weight:900;box-shadow:inset 0 0 0 3px #f7e9bc;cursor:pointer;touch-action:manipulation}
+.weapon.active{background:radial-gradient(ellipse,#fff6a8,#e6bd52 65%,#8c5a23 68%);transform:translateY(-7px);box-shadow:0 5px 0 #392515,inset 0 0 0 3px #fff0a0}
+#attack{height:56px;width:62px;padding:0 13px;border:3px solid #ffe6a2;border-radius:16px;background:linear-gradient(#e96c3e,#8c241b);color:white;font-weight:1000;font-size:13px;box-shadow:0 4px 0 #41190f;cursor:pointer;touch-action:manipulation}
+#message{display:none}
+.hint{display:none}
+#overlay{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:18px;background:#100a08dc}
+.modal{max-width:520px;text-align:center;background:linear-gradient(145deg,#70441f,#321e13);border:3px solid #efcb79;border-radius:24px;padding:26px;box-shadow:0 18px 55px #000b}
+.modal h1{margin:0 0 8px;color:#ffe18a;font-size:clamp(25px,5vw,40px)}.modal p{line-height:1.5;color:#ffedc8}.modal button{font-size:18px;padding:13px 25px}
+button{font-family:inherit}.hidden{display:none!important}
+#mazePad{position:absolute;left:18px;bottom:125px;display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px;gap:5px;pointer-events:auto}
+#mazePad button{border:2px solid #d7bd8c;border-radius:13px;background:#392719c9;color:#fff0d0;font-size:22px;touch-action:none;cursor:pointer}
+#mazePad button:active{background:#5c3f2ad9;transform:scale(0.95)}
+#mazePad .up{grid-column:2}.left{grid-column:1;grid-row:2}.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}
+@media(max-width:600px){#hud{padding:7px}.top{padding-left:120px}.stats{gap:7px;padding:7px}.stats b{font-size:16px}#lifeBox{min-width:105px}#portraitPanel{top:7px;left:7px;width:105px}#portrait{height:59px;font-size:43px}#enemyName{font-size:11px}#scoreChest{left:5px;bottom:100px;transform:scale(.85);transform-origin:bottom left}#weaponDock{height:92px;padding:16px 12px 10px;gap:8px}#weaponDock:before,#weaponDock:after{top:12px;width:52px;height:52px}#weaponDock:before{left:-14px}#weaponDock:after{right:-14px}.weapon{height:56px;font-size:26px}#attack{height:50px;width:54px;font-size:12px}#mazePad{left:10px;bottom:115px;transform:scale(.9);transform-origin:bottom left}}
+</style></head><body>
+<canvas id="gl"></canvas>
+<div id="hud">
+ <div id="portraitPanel"><div id="portrait">👹</div></div>
+ <div class="top"><div class="panel stats"><div id="lifeBox"><div id="lifeBars"><i class="lifeSeg"></i><i class="lifeSeg"></i><i class="lifeSeg"></i><i class="lifeSeg"></i><i class="lifeSeg"></i></div></div></div></div>
+ <div id="scoreChest"><div id="score">00</div><div id="coin">🪙</div><div id="chest"></div></div>
+ <div id="message" class="hidden"></div>
+ <div id="mazePad">
+  <button class="up" data-move="forward">▲</button>
+  <button class="left" data-move="left">◀</button>
+  <button class="down" data-move="back">▼</button>
+  <button class="right" data-move="right">▶</button>
+ </div>
+ <div id="weaponDock">
+  <button class="weapon active" data-w="paw" aria-label="Лапа">🐾</button>
+  <button class="weapon" data-w="candy" aria-label="Леденец">🍭</button>
+  <button class="weapon" data-w="star" aria-label="Звезда">⭐</button>
+  <button id="attack" type="button" aria-label="Атаковать">⚔️</button>
+ </div>
+</div>
+<div id="overlay"><div class="modal" id="startModal"><h1>🐾</h1><button id="start" type="button">▶</button></div><div class="modal hidden" id="endModal"><h1 id="endTitle">🏆</h1><button id="again" type="button">↻</button></div></div>
+<script>const canvas = document.getElementById('gl');
+const ctx = canvas.getContext('2d');
+let W = window.innerWidth, H = window.innerHeight;
+canvas.width = W; canvas.height = H;
+window.addEventListener('resize', () => { W = window.innerWidth; H = window.innerHeight; canvas.width = W; canvas.height = H; });
+
+let player = { x: 2.5, y: 2.5, angle: 0, hp: 5, score: 0 };
+let activeWeapon = 'paw';
+
+// Лабиринт (1 - стена, 0 - проход, 2 - факел, 3 - враг)
+const map = [
+    [1,1,1,1,1,1,1,1,1,1],
+    [1,0,0,0,1,0,3,0,0,1],
+    [1,0,1,0,1,0,1,1,0,1],
+    [1,2,1,0,0,0,0,1,3,1],
+    [1,0,1,1,1,1,0,1,0,1],
+    [1,0,0,0,3,1,0,0,0,1],
+    [1,1,1,0,1,1,1,1,0,1],
+    [1,2,0,0,0,3,0,1,0,1],
+    [1,1,1,1,1,1,1,1,1,1]
+];
+
+let enemies = [
+    {x: 6.5, y: 1.5, type: 'giena', hp: 3, alive: true},
+    {x: 8.5, y: 3.5, type: 'rat', hp: 2, alive: true},
+    {x: 4.5, y: 5.5, type: 'cat', hp: 3, alive: true},
+    {x: 5.5, y: 7.5, type: 'boss', hp: 5, alive: true}
+];
+
+let torches = [
+    {x: 1.5, y: 3.5},
+    {x: 1.5, y: 7.5}
+];
+
+// Управление удержанием кнопок
+let moveStates = { forward: false, back: false, left: false, right: false };
+
+document.querySelectorAll('#mazePad button').forEach(btn => {
+    let move = btn.dataset.move;
+    if (!move) return;
+    
+    ['mousedown', 'touchstart'].forEach(evt => {
+        btn.addEventListener(evt, (e) => { e.preventDefault(); moveStates[move] = true; });
+    });
+    ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(evt => {
+        btn.addEventListener(evt, (e) => { e.preventDefault(); moveStates[move] = false; });
+    });
+});
+
+document.querySelectorAll('.weapon').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.weapon').forEach(w => w.classList.remove('active'));
+        btn.classList.add('active');
+        activeWeapon = btn.dataset.w;
+    });
+});
+
+document.getElementById('attack').addEventListener('click', () => {
+    // Проверка попадания по врагам
+    enemies.forEach(en => {
+        if (!en.alive) return;
+        let dx = en.x - player.x;
+        let dy = en.y - player.y;
+        let dist = Math.sqrt(dx*dx + dy*dy);
+        let angleToEnemy = Math.atan2(dy, dx);
+        let diff = Math.abs(angleToEnemy - player.angle);
+        if (dist < 2.0 && diff < 0.8) {
+            en.hp--;
+            if (en.hp <= 0) {
+                en.alive = false;
+                player.score += 25;
+                document.getElementById('score').textContent = String(player.score).padStart(2, '0');
+            }
+        }
+    });
+});
+
+document.getElementById('start').addEventListener('click', () => {
+    document.getElementById('startModal').classList.add('hidden');
+    document.getElementById('overlay').classList.add('hidden');
+    requestAnimationFrame(loop);
+});
+
+document.getElementById('again').addEventListener('click', () => {
+    window.location.reload();
+});
+
+function update() {
+    let moveSpeed = 0.04;
+    let rotSpeed = 0.03;
+
+    if (moveStates.forward) {
+        let nx = player.x + Math.cos(player.angle) * moveSpeed;
+        let ny = player.y + Math.sin(player.angle) * moveSpeed;
+        if (map[Math.floor(ny)][Math.floor(nx)] === 0) { player.x = nx; player.y = ny; }
+    }
+    if (moveStates.back) {
+        let nx = player.x - Math.cos(player.angle) * moveSpeed;
+        let ny = player.y - Math.sin(player.angle) * moveSpeed;
+        if (map[Math.floor(ny)][Math.floor(nx)] === 0) { player.x = nx; player.y = ny; }
+    }
+    if (moveStates.left) {
+        player.angle -= rotSpeed;
+    }
+    if (moveStates.right) {
+        player.angle += rotSpeed;
+    }
+}
+
+function render() {
+    ctx.fillStyle = '#100b08';
+    ctx.fillRect(0, 0, W, H / 2);
+    ctx.fillStyle = '#261910';
+    ctx.fillRect(0, H / 2, W, H / 2);
+
+    let fov = Math.PI / 3;
+    let numRays = W / 2;
+    let stepAngle = fov / numRays;
+
+    for (let i = 0; i < numRays; i++) {
+        let rayAngle = player.angle - fov / 2 + i * stepAngle;
+        let distance = 0;
+        let hitWall = false;
+        let wallType = 1;
+
+        let cos = Math.cos(rayAngle);
+        let sin = Math.sin(rayAngle);
+
+        while (!hitWall && distance < 16) {
+            distance += 0.05;
+            let cx = player.x + cos * distance;
+            let cy = player.y + sin * distance;
+
+            if (cx < 0 || cx >= 10 || cy < 0 || cy >= 9) {
+                hitWall = true;
+                distance = 16;
+            } else {
+                let cell = map[Math.floor(cy)][Math.floor(cx)];
+                if (cell > 0) {
+                    hitWall = true;
+                    wallType = cell;
+                }
+            }
+        }
+
+        // Коррекция рыбьего глаза
+        distance *= Math.cos(rayAngle - player.angle);
+
+        let wallHeight = Math.min(H, (H / distance));
+        let wallTop = (H - wallHeight) / 2;
+
+        let color = wallType === 2 ? '#d58030' : '#805030';
+        ctx.fillStyle = color;
+        ctx.fillRect(i * 2, wallTop, 2, wallHeight);
+    }
+
+    // Рендер детализированных врагов и факелов
+    enemies.forEach(en => {
+        if (!en.alive) return;
+        let dx = en.x - player.x;
+        let dy = en.y - player.y;
+        let dist = Math.sqrt(dx*dx + dy*dy);
+        let angleTo = Math.atan2(dy, dx) - player.angle;
+        
+        while (angleTo < -Math.PI) angleTo += Math.PI * 2;
+        while (angleTo > Math.PI) angleTo -= Math.PI * 2;
+
+        if (Math.abs(angleTo) < Math.PI / 2 && dist > 0.2) {
+            let screenX = (W / 2) + Math.tan(angleTo) * (W / 2);
+            let size = Math.min(H, H / dist);
+            
+            ctx.fillStyle = en.type === 'boss' ? '#ff2222' : '#ff7733';
+            ctx.beginPath();
+            ctx.arc(screenX, H / 2, size / 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Детализированные глаза и рот врага
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(screenX - size/12, H/2 - size/12, size/10, size/10);
+            ctx.fillRect(screenX + size/40, H/2 - size/12, size/10, size/10);
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(screenX - size/20, H/2 - size/20, size/20, size/20);
+            ctx.fillRect(screenX + size/15, H/2 - size/20, size/20, size/20);
+        }
+    });
+
+    // Факелы детальные
+    torches.forEach(t => {
+        let dx = t.x - player.x;
+        let dy = t.y - player.y;
+        let dist = Math.sqrt(dx*dx + dy*dy);
+        let angleTo = Math.atan2(dy, dx) - player.angle;
+        
+        while (angleTo < -Math.PI) angleTo += Math.PI * 2;
+        while (angleTo > Math.PI) angleTo -= Math.PI * 2;
+
+        if (Math.abs(angleTo) < Math.PI / 2 && dist < 8) {
+            let screenX = (W / 2) + Math.tan(angleTo) * (W / 2);
+            let size = H / dist;
+            let torchY = H/2 + size/4;
+
+            // Огонек факела с мерцанием
+            let flicker = Math.sin(Date.now() * 0.02) * 5;
+            let grad = ctx.createRadialGradient(screenX, torchY + flicker, 2, screenX, torchY + flicker, size/3);
+            grad.addColorStop(0, '#ffff00');
+            grad.addColorStop(0.5, '#ff4500');
+            grad.addColorStop(1, 'transparent');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(screenX, torchY + flicker, size/3, 0, Math.PI*2);
+            ctx.fill();
+        }
+    });
+}
+
+function loop() {
+    update();
+    render();
+    requestAnimationFrame(loop);
+}
+</script></body></html>
